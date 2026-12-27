@@ -1,0 +1,43 @@
+param([string]$Repository, [switch]$CheckOnly)
+$ErrorActionPreference='Stop'
+Set-Location $PSScriptRoot
+if (!$Repository -and (Test-Path repository.txt)) {$Repository=(Get-Content repository.txt -Raw).Trim()}
+$rules=Get-Content aero.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$list=@('aero.json','baseline.json','README.md','SKILL.md','Sync.cs','Window.cs','Official.cs','Tests.cs','build.ps1','publish.ps1','TFG-Aero.exe')
+foreach($item in $rules.files){
+ if(!$item.asset){continue}
+ if($item.asset -notmatch '^[a-zA-Z0-9_.+-]+$' -or $item.asset -notmatch '^(decklight-[\d.-]+\.jar|[\w.-]+\.toml)$'){throw "Review asset manually: $($item.asset)"}
+ if((Get-FileHash -LiteralPath $item.asset).Hash -ne $item.sha256){throw "Checksum: $($item.asset)"}
+ $list+=$item.asset
+}
+foreach($f in $list){if(!(Test-Path -LiteralPath $f -PathType Leaf)){throw "Missing: $f"}}
+$list
+if($CheckOnly){return}
+if($Repository -notmatch '^[a-zA-Z0-9-]+/[a-zA-Z0-9_-]+$'){throw 'Use -Repository OWNER/TFG-Aero-Updater'}
+function Invoke-Verified([string]$program,[string[]]$arguments){
+ & $program @arguments
+ if($LASTEXITCODE){throw "$program failed"}
+}
+$owner=gh api user --jq .login
+if(!$owner -or $owner -ne $Repository.Split('/')[0]){throw 'Sign in to GitHub CLI as the repository owner'}
+$dest=Join-Path $env:TEMP ('TFG-Publish-'+[guid]::NewGuid().ToString('N'))
+$origin="https://github.com/$Repository.git"
+$view=gh repo view $Repository --json visibility 2>$null
+if($LASTEXITCODE -ne 0){
+ Invoke-Verified gh @('repo','create',$Repository,'--public','--description','TerraFirmaGreg Aeronautics updater')
+ Invoke-Verified git @('init','-b','main',$dest)
+ Invoke-Verified git @('-C',$dest,'remote','add','origin',$origin)
+}else{
+ if(($view|ConvertFrom-Json).visibility -ne 'PUBLIC'){throw 'Expected public repository'}
+ Invoke-Verified git @('clone','--branch','main',$origin,$dest)
+ if(!(Test-Path "$dest/aero.json")){throw 'Not a TFG Aero repository'}
+ $prev=Get-Content "$dest/aero.json" -Raw | ConvertFrom-Json
+ if($prev.revision -ne $rules.revision -and (Read-Host "Remote $($prev.revision) -> $($rules.revision). Type YES to publish") -ne 'YES'){throw 'Stopped'}
+}
+$Repository | Set-Content repository.txt -Encoding ascii
+$list+='repository.txt'
+foreach($f in $list){Copy-Item -LiteralPath $f -Destination (Join-Path $dest $f) -Force}
+Invoke-Verified git (@('-C',$dest,'add','--')+$list)
+Invoke-Verified git @('-C',$dest,'-c',"user.name=$owner",'-c',"user.email=$owner@users.noreply.github.com",'commit','-m',"TFG Aero $($rules.revision)")
+Invoke-Verified git @('-C',$dest,'push','-u','origin','main')
+Write-Host "https://github.com/$Repository"

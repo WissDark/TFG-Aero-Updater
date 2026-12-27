@@ -1,0 +1,68 @@
+{
+  "revision": "0.13.21-Aero.7",
+  "schema": 1,
+  "exclude": [
+    "colorwheel",
+    "entityculling",
+    "immersive_optimization",
+    "radium"
+  ],
+  "files": [
+    {
+      "asset": "",
+      "sha256": "3460B5D7AE05A89E73283BE23B27A6CE6228ADB0853BEA4493D60C426826B769",
+      "id": "aeronautics_bundled",
+      "mode": "replace",
+      "path": "mods/create-aeronautics-bundled-1.20.1-1.3.1-port.2.jar"
+    },
+    {
+      "asset": "",
+      "sha256": "292D00E78C28236765B69216C07B58F46CB3B8E11994F747EC9FAC9439CEC980",
+      "id": "sable",
+      "mode": "replace",
+      "path": "mods/sable-forge-1.20.1-2.0.5-port.2.jar"
+    },
+    {
+      "asset": "decklight-1.20.1-1.3.0.jar",
+      "sha256": "2503424AB29A339F1F6D875E907121E97BA4D76D86F5335519351679D2C19BE5",
+      "id": "decklight",
+      "mode": "replace",
+      "path": "mods/decklight-1.20.1-1.3.0.jar"
+    },
+    {
+      "asset": "",
+      "sha256": "296C693C659A81B9BAA0C778D29A5AB89C56BBB46B5245A3BC2213BD0485F492",
+      "id": "veil",
+      "mode": "replace",
+      "path": "mods/Veil-forge-1.20.1-1.0.0.296-slim.jar"
+    },
+    {
+      "asset": "decklight-common.toml",
+      "sha256": "74EE401A2EE7BC4BB1C7F865FF5FDF3BC840B3AED3465E7A8DCD357DB7C697CA",
+      "id": "",
+      "mode": "default",
+      "path": "config/decklight-common.toml"
+    },
+    {
+      "asset": "sable-client.toml",
+      "sha256": "7D71DD4D38141DC3F6066606560004F31D2D8E2A282EDE8FAE3DD7713A567983",
+      "id": "",
+      "mode": "default",
+      "path": "config/sable-client.toml"
+    },
+    {
+      "asset": "sable-common.toml",
+      "sha256": "F1095BA3F64719FDE0263AA7A6F755C37865AF806F7DCEE80E43F0B16B57CE43",
+      "id": "",
+      "mode": "default",
+      "path": "config/sable-common.toml"
+    },
+    {
+      "asset": "simulated-client.toml",
+      "sha256": "5CD822E70E5C9B4EF4FF328FB55A41C19AFB209691CFF94171D5D62BADC243E4",
+      "id": "",
+      "mode": "default",
+      "path": "config/simulated-client.toml"
+    }
+  ]
+}
