@@ -1,4 +1,4 @@
-param([string]$Repository, [switch]$CheckOnly)
+param([string]$Repository, [switch]$CheckOnly, [switch]$CheckRemote)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 if (!$Repository -and (Test-Path repository.txt)) {$Repository=(Get-Content repository.txt -Raw).Trim()}
@@ -12,6 +12,25 @@ foreach($item in $rules.files){
 }
 foreach($f in $list){if(!(Test-Path -LiteralPath $f -PathType Leaf)){throw "Missing: $f"}}
 $list
+if($CheckRemote){
+ if($Repository -notmatch '^[a-zA-Z0-9-]+/TFG-Aero-Updater$'){throw 'Check repository.txt'}
+ $url="https://github.com/$Repository.git"
+ $ref=git ls-remote --exit-code $url refs/heads/main
+ if($LASTEXITCODE -or !$ref){throw 'Cannot read GitHub main'}
+ $head=($ref -split '\s+')[0]
+ $tree=Invoke-RestMethod -Uri "https://api.github.com/repos/$Repository/git/trees/$head" -Headers @{'User-Agent'='TFG-Aero-Check'}
+ if($tree.truncated){throw 'Incomplete GitHub tree'}
+ $different=@()
+ foreach($name in ($list + 'repository.txt' | Sort-Object -Unique)){
+   $blob=git hash-object --no-filters -- $name
+   if($LASTEXITCODE){throw "Cannot hash $name"}
+   $remote=@($tree.tree | Where-Object { $_.path -ceq $name -and $_.type -eq 'blob' })
+   if($remote.Count -ne 1 -or $remote[0].sha -ne $blob){$different+=$name}
+ }
+ if($different.Count){throw "GitHub main $head differs: $($different -join ', ')"}
+ Write-Host "Verified $($rules.revision) https://github.com/$Repository/commit/$head"
+ return
+}
 if($CheckOnly){return}
 if($Repository -notmatch '^[a-zA-Z0-9-]+/[a-zA-Z0-9_-]+$'){throw 'Use -Repository OWNER/TFG-Aero-Updater'}
 function Invoke-Verified([string]$program,[string[]]$arguments){

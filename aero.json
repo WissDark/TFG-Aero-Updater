@@ -1,5 +1,5 @@
 {
-  "revision": "0.13.21-Aero.7",
+  "revision": "0.13.21-Aero.8",
   "schema": 1,
   "exclude": [
     "colorwheel",
@@ -24,7 +24,7 @@
     },
     {
       "asset": "decklight-1.20.1-1.3.0.jar",
-      "sha256": "2503424AB29A339F1F6D875E907121E97BA4D76D86F5335519351679D2C19BE5",
+      "sha256": "6A4AA3C1EAC6C87934E3E35E2AD41F6877757697B51ED1B223A99F8F2ACA0BA0",
       "id": "decklight",
       "mode": "replace",
       "path": "mods/decklight-1.20.1-1.3.0.jar"
