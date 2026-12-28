@@ -6,7 +6,7 @@ $rules=Get-Content aero.json -Raw -Encoding UTF8 | ConvertFrom-Json
 $list=@('aero.json','baseline.json','README.md','SKILL.md','Sync.cs','Window.cs','Official.cs','Tests.cs','build.ps1','publish.ps1','TFG-Aero.exe')
 foreach($item in $rules.files){
  if(!$item.asset){continue}
- if($item.asset -notmatch '^[a-zA-Z0-9_.+-]+$' -or $item.asset -notmatch '^(decklight-[\d.-]+\.jar|[\w.-]+\.toml)$'){throw "Review asset manually: $($item.asset)"}
+ if($item.asset -notmatch '^[a-zA-Z0-9_.+-]+$' -or $item.asset -notmatch '^((?:decklight|radiofiles)-[\d.-]+\.jar|[\w.-]+\.toml)$'){throw "Review asset manually: $($item.asset)"}
  if((Get-FileHash -LiteralPath $item.asset).Hash -ne $item.sha256){throw "Checksum: $($item.asset)"}
  $list+=$item.asset
 }
