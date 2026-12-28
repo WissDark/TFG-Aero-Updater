@@ -140,7 +140,8 @@ public class Sync {
  src=Safe(work,"assets/"+e.asset);log("Загрузка "+e.path);Download(raw+Uri.EscapeDataString(e.asset),src);
  Check(Hash(src)==e.sha256.ToUpperInvariant(),"Неверная SHA-256 "+e.path);
  }
- Check(src!=null,"Нет файла нужной версии. Помести в local рядом с EXE: "+GetFileName(e.path));
+ if(src==null&&jar&&repo==UpdateService.Repo&&string.IsNullOrEmpty(e.asset))src=UpdateService.FetchPrivate(e,work,log,home);
+ Check(src!=null,"Нужна новая версия "+GetFileName(e.path)+" • распакуй полный комплект рядом с EXE или настрой local-source.txt.");
  if(jar){Check(IDs(src).Contains(e.id),"Неверный ID "+e.id);Mod(src,true);}
  else{change.Remove(e.path);if(src!=dst)change[e.path]=src;}
  }

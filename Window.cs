@@ -42,7 +42,7 @@ class Window:Form {
  finally{busy=false;top.Enabled=buttons.Enabled=true;}
  }
  public Window(){
- Text="TFG Aero  /  Обновление профиля";Font=new Font("Segoe UI",10);ClientSize=new Size(780,584);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;BackColor=dark;ForeColor=ink;
+ Text="TFG Aero v"+UpdateService.Build+"  /  Обновление профиля";Font=new Font("Segoe UI",10);ClientSize=new Size(780,584);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;BackColor=dark;ForeColor=ink;
  Add(top,0,0,780,304,this);Add(buttons,0,304,780,56,this);
  Add(new Label{Text="TFG  /  Aeronautics",Font=new Font("Segoe UI",19,FontStyle.Bold),ForeColor=accent},23,15,440,48,top);
  Caption("Minecraft 1.20.1   •   Forge 47",535,30,225);
@@ -66,15 +66,28 @@ class Window:Form {
  launcher.SelectedIndexChanged+=(s,e)=>{Remember();previous=launcher.SelectedIndex;target.Text=previous==0?prefs.cf:prefs.tl;};
  mode.SelectedIndexChanged+=(s,e)=>src.Enabled=select.Enabled=mode.SelectedIndex==1;
  launcher.SelectedIndex=prefs.launcher;mode.SelectedIndex=prefs.mode;src.Text=prefs.src;repo.Text=prefs.repo;
- if(string.IsNullOrEmpty(repo.Text)&&File.Exists(Combine(Sync.home,"repository.txt")))repo.Text=File.ReadAllText(Combine(Sync.home,"repository.txt")).Trim();
+ if(prefs.repo==null&&File.Exists(Combine(Sync.home,"repository.txt")))repo.Text=File.ReadAllText(Combine(Sync.home,"repository.txt")).Trim();
+ Shown+=async (sender,args)=>{
+  if(repo.Text.Trim()!=UpdateService.Repo)return;
+  busy=true;top.Enabled=buttons.Enabled=false;
+  Log("Проверяю версию обновлятора…");
+  bool restart=false;
+  try{restart=await Task.Run(()=>UpdateService.Refresh(Log));}
+  catch(Exception e){Log("Автообновление пропущено • "+e.GetBaseException().Message);}
+  finally{busy=false;top.Enabled=buttons.Enabled=true;}
+  if(restart)Close();
+ };
  Log("Выбери профиль и нажми «Проверить». Кнопка «Копия» копирует журнал.");
  FormClosing+=(s,e)=>{if(busy)e.Cancel=true;};
  }
  [STAThread] static int Main(string[] args){
  using(var m=new Mutex(true,"Local\\TFGAeroUpdater",out var first)){
- if(!first)return 1;
+ if(!first){
+  if(args.Length!=1||args[0]!="--restart")return 1;
+  try{if(!m.WaitOne(15000))return 1;}catch(AbandonedMutexException){}
+ }
  if(args.Length==1&&args[0]=="--test")return Tests.Run();
- Application.EnableVisualStyles();Application.Run(new Window());return 0;
+ Application.EnableVisualStyles();Application.Run(new Window());m.ReleaseMutex();return 0;
  }}
 }
 

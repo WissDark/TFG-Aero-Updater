@@ -11,6 +11,27 @@ class Tests {
  File.WriteAllText(report,"");
  Action<string> log=s=>File.AppendAllText(report,s+"\r\n");
  try{
+ var r=Read<UpdateService.Release>(Combine(home,"updater.json"));
+ var old=Combine(tmp,"client.exe");var stage=old+".tmp";
+ Copy(Combine(home,"TFG-Aero.exe"),stage);
+ File.WriteAllText(old,"old");
+ Check(r.build==UpdateService.Build,"release version");
+ r.build++;
+ bool rejected=false;
+ try{UpdateService.Install(old,stage,r);}catch{rejected=true;}
+ Check(rejected&&File.ReadAllText(old)=="old","signature");
+ r.build--;
+ UpdateService.Install(old,stage,r);
+ Check(Hash(old)==r.sha256&&File.ReadAllText(old+".previous")=="old","install");
+ File.WriteAllText(stage,"corrupt");rejected=false;
+ try{UpdateService.Install(old,stage,r);}catch{rejected=true;}
+ Check(rejected&&Hash(old)==r.sha256,"invalid exe");
+ log("Signature, install, backup, corrupt EXE PASS");
+ File.WriteAllText(Combine(tmp,"local-source.txt"),Combine(GetDirectoryName(Root(home)),"local"));
+ foreach(var e in Read<Rules>(Combine(home,"aero.json")).files.Where(x=>string.IsNullOrEmpty(x.asset))){
+  var fetched=UpdateService.FetchPrivate(e,tmp,log,tmp);
+  Check(IDs(fetched).Contains(e.id),"private source");
+ }
  var src=Combine(GetDirectoryName(GetDirectoryName(Root(home))),@"..\TerraFirmaGreg-Modern");
  Check(Directory.Exists(src),"Для теста нужна соседняя официальная сборка.");
  var target=Combine(tmp,"Test");Directory.CreateDirectory(Combine(target,"mods"));
