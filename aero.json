@@ -1,5 +1,5 @@
 {
-  "revision": "0.13.21-Aero.8",
+  "revision": "0.13.21-Aero.9",
   "schema": 1,
   "exclude": [
     "colorwheel",
@@ -10,14 +10,14 @@
   "files": [
     {
       "asset": "",
-      "sha256": "3460B5D7AE05A89E73283BE23B27A6CE6228ADB0853BEA4493D60C426826B769",
+      "sha256": "0920E2361C2A79F429ECB0042EC5AECDB6A5EBFFA9E61BF9AA517BF27B099202",
       "id": "aeronautics_bundled",
       "mode": "replace",
       "path": "mods/create-aeronautics-bundled-1.20.1-1.3.1-port.2.jar"
     },
     {
       "asset": "",
-      "sha256": "292D00E78C28236765B69216C07B58F46CB3B8E11994F747EC9FAC9439CEC980",
+      "sha256": "0C77DE1EF5431CB919F32D3E410D62895CEB9244EDF8495E2111A7685AFF3B92",
       "id": "sable",
       "mode": "replace",
       "path": "mods/sable-forge-1.20.1-2.0.5-port.2.jar"
