@@ -1,5 +1,5 @@
 {
-  "revision": "0.13.21-Aero.9",
+  "revision": "0.13.21-Aero.10",
   "schema": 1,
   "exclude": [
     "colorwheel",
@@ -10,21 +10,21 @@
   "files": [
     {
       "asset": "",
-      "sha256": "0920E2361C2A79F429ECB0042EC5AECDB6A5EBFFA9E61BF9AA517BF27B099202",
+      "sha256": "3B9229E49112380C37CB1B1E6E1CACE6D199633BFFFD535AD8CBC6D61BFF78F6",
       "id": "aeronautics_bundled",
       "mode": "replace",
       "path": "mods/create-aeronautics-bundled-1.20.1-1.3.1-port.2.jar"
     },
     {
       "asset": "",
-      "sha256": "0C77DE1EF5431CB919F32D3E410D62895CEB9244EDF8495E2111A7685AFF3B92",
+      "sha256": "D31B998E2AF3E44C5F083A3B13B0AA2F335BA33BDCE8BB6BCEC5B664CDC395ED",
       "id": "sable",
       "mode": "replace",
       "path": "mods/sable-forge-1.20.1-2.0.5-port.2.jar"
     },
     {
       "asset": "decklight-1.20.1-1.3.0.jar",
-      "sha256": "6A4AA3C1EAC6C87934E3E35E2AD41F6877757697B51ED1B223A99F8F2ACA0BA0",
+      "sha256": "F5BBCE08B3ACB9DAFD1BDD6BCC9152292FA741425160299228E3279ED284EFB6",
       "id": "decklight",
       "mode": "replace",
       "path": "mods/decklight-1.20.1-1.3.0.jar"
