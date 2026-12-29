@@ -87,8 +87,8 @@ public class Sync {
  var change=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  var desired=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  var ids=new Dictionary<string,string>();
- void Mod(string file,bool custom){
- var name=GetFileName(file);var list=IDs(file);
+ void Mod(string file,bool custom,string targetName=null){
+ var name=targetName??GetFileName(file);var list=IDs(file);
  if(list.Any(block.Contains)||(!custom&&list.Any(extra.Contains)))return;
  foreach(var id in list){Check(!ids.ContainsKey(id),"Два мода с ID "+id+" • "+name);ids[id]=name;}
  desired.Add(name,file);
@@ -147,11 +147,13 @@ public class Sync {
  }
  if(jar&&string.IsNullOrEmpty(e.asset)&&repo==UpdateService.Repo){
   src=src??ModStore.Lookup(e)??UpdateService.FetchPrivate(e,work,log,home);
-  Check(src!=null,"Для "+e.id+" нужен личный комплект модов. Запусти полный EXE от владельца сборки, затем нажми «Обновить дополнения».");
+  if(src==null){
+   using(var builder=new PortBuild(target,rules.files,log))src=builder.Resolve(e);
+  }
   if(ModStore.Lookup(e)==null)using(var input=File.OpenRead(src))src=ModStore.Save(e,input);
  }
  Check(src!=null,"Нужна новая версия "+GetFileName(e.path)+" • распакуй полный комплект рядом с EXE или настрой local-source.txt.");
- if(jar){Check(IDs(src).Contains(e.id),"Неверный ID "+e.id);Mod(src,true);}
+ if(jar){Check(IDs(src).Contains(e.id),"Неверный ID "+e.id);Mod(src,true,GetFileName(e.path));}
  else{change.Remove(e.path);if(src!=dst)change[e.path]=src;}
  }
  foreach(var c in current){
