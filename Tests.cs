@@ -12,6 +12,27 @@ class Tests {
  Action<string> log=s=>File.AppendAllText(report,s+"\r\n");
  try{
  var r=Read<UpdateService.Release>(Combine(home,"updater.json"));
+ UpdateService.CheckFull(r);
+ ModStore.Cache=Combine(tmp,"cache");
+ var bundle=Combine(GetDirectoryName(Root(home)),"TFG-Aero-v"+r.build+".exe");
+ Check(Hash(bundle)==r.full.sha256&&ModStore.Import(bundle),"full package");
+ Check(ModStore.Baseline().Length>200,"embedded baseline");
+ var entries=ModStore.Entries();
+ Check(entries.Length==3&&entries.All(e=>ModStore.Lookup(e)!=null),"cached mods");
+ var standalone=Combine(tmp,"standalone.exe");
+ Copy(Combine(home,"TFG-Aero.exe"),standalone);
+ Check(!ModStore.Import(standalone),"public binary contains private payload");
+ ModStore.Append(standalone,entries);
+ Check(Hash(standalone)==r.full.sha256,"rebuilt package");
+ var altered=new Entry{id=entries[0].id,path=entries[0].path,sha256=new string('0',64)};
+ Check(ModStore.Lookup(altered)==null,"same filename with changed hash");
+ File.WriteAllText(ModStore.Lookup(entries[0]),"damaged");
+ Check(ModStore.Lookup(entries[0])==null&&ModStore.Import(standalone)&&ModStore.Lookup(entries[0])!=null,"repair");
+ var swap=Combine(tmp,"upgrade.exe");
+ Copy(Combine(home,"TFG-Aero.exe"),swap);
+ UpdateService.Install(swap,standalone,r.full);
+ Check(Hash(swap)==r.full.sha256,"install full EXE");
+ log("Bundle import / rebuild / changed hash / repair / install PASS");
  var old=Combine(tmp,"client.exe");var stage=old+".tmp";
  Copy(Combine(home,"TFG-Aero.exe"),stage);
  File.WriteAllText(old,"old");

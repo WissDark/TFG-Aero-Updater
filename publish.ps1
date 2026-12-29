@@ -4,9 +4,11 @@ Set-Location $PSScriptRoot
 if (!$Repository -and (Test-Path repository.txt)) {$Repository=(Get-Content repository.txt -Raw).Trim()}
 $rules=Get-Content aero.json -Raw -Encoding UTF8 | ConvertFrom-Json
 $list=@('aero.json','baseline.json','README.md','SKILL.md','Sync.cs','Window.cs','Official.cs','Tests.cs','build.ps1','publish.ps1','TFG-Aero.exe')
-$list+=@('Update.cs','sign.ps1','updater.json')
+$list+=@('Update.cs','ModStore.cs','sign.ps1','updater.json')
 $release=Get-Content updater.json -Raw | ConvertFrom-Json
 if($release.sha256 -ne (Get-FileHash TFG-Aero.exe).Hash){throw 'EXE does not match signed release'}
+if((Get-Item TFG-Aero.exe).Length -gt 2MB){throw "Never publish the private package"}
+if(($release.mods -join ",") -ne (($rules.files|Where-Object {!$_.asset}|ForEach-Object {$_.sha256}) -join ",")){throw "Rebuild and sign a new version for private JAR changes"}
 foreach($item in $rules.files){
  if(!$item.asset){continue}
  if($item.asset -notmatch '^[a-zA-Z0-9_.+-]+$' -or $item.asset -notmatch '^((?:decklight|radiofiles)-[\d.-]+\.jar|[\w.-]+\.toml)$'){throw "Review asset manually: $($item.asset)"}

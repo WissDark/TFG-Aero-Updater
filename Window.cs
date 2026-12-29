@@ -12,13 +12,14 @@ class Window:Form {
  readonly Color bg=Color.FromArgb(17,24,34),surface=Color.FromArgb(30,42,57),ink=Color.FromArgb(235,242,250),muted=Color.FromArgb(166,185,205),mint=Color.FromArgb(100,229,190);
  readonly string settings=Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TFG-Aero","settings.json");
  Label profile,current,cf,tl,common,status,upgradeLabel;
- Button choose,apply,refresh,undo,details;
+ Button choose,apply,refresh,undo,details,program;
  CheckBox upgrade=new CheckBox();
  TextBox output=new TextBox();
  ToolTip tip=new ToolTip();
  string path,version;
  Official.Catalog catalog;
- bool busy;
+ bool busy,bundled;
+ string updateNotice;
  Label TextAt(string text,int x,int y,int w,int h,Color color,int size=10,bool bold=false){
   var l=new Label{Text=text,ForeColor=color,TextAlign=ContentAlignment.MiddleLeft,Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),AutoEllipsis=true,UseMnemonic=false};
   l.SetBounds(x,y,w,h);Controls.Add(l);return l;
@@ -69,7 +70,7 @@ class Window:Form {
   }
  }
  void LockUI(bool value){
-  busy=value;choose.Enabled=refresh.Enabled=!busy;
+  busy=value;program.Enabled=choose.Enabled=refresh.Enabled=!busy;
   apply.Enabled=!busy&&path!=null;
   undo.Enabled=apply.Enabled&&(File.Exists(Combine(Sync.Store(path),"last"))||File.Exists(Combine(Sync.Store(path),"pending")));
   upgrade.Enabled=!busy&&catalog!=null&&catalog.Newer(version);
@@ -89,19 +90,37 @@ class Window:Form {
    version==catalog.common?"Установлена последняя общая версия.":"Твоя версия новее общей. Понижать её не будем.";
   LockUI(busy);
  }
+ string ChoosePackage()=>(string)Invoke(new Func<string>(()=>{
+  using(var picker=new OpenFileDialog{Title="Выбери полный EXE с обновлёнными модами",Filter="TFG Aero (*.exe)|*.exe"})
+   return picker.ShowDialog(this)==DialogResult.OK?picker.FileName:null;
+ }));
+ async void RefreshProgram(){
+  if(busy)return;
+  LockUI(true);bool restart=false;
+  try{
+   Log("Проверяю обновлятор…");
+   restart=await Task.Run(()=>UpdateService.Refresh(Log,bundled,ChoosePackage));
+  }catch(Exception e){Log("Программа не заменена • "+e.GetBaseException().Message);}
+  finally{LockUI(false);if(restart)Close();}
+ }
  async void Scan(bool startup){
   if(busy)return;
   LockUI(true);bool restart=false;
   try{
    if(startup){
     Log("Проверяю обновлятор…");
-    try{restart=await Task.Run(()=>UpdateService.Refresh(Log));}
+    bundled=await Task.Run(()=>ModStore.Import(Application.ExecutablePath));
+    if(bundled)Log("Встроенные моды проверены.");
+    try{restart=await Task.Run(()=>UpdateService.Refresh(msg=>{
+     if(msg.StartsWith("Нужен новый комплект"))updateNotice=msg;
+     Log(msg);
+    },bundled));}
     catch(Exception e){Log("Автообновление • "+e.GetBaseException().Message);}
     if(restart)return;
    }
    Log("Проверяю CurseForge и TLauncher…");
    catalog=await Task.Run(()=>Official.Scan());
-   Log(catalog.details);ShowVersions();
+   Log(catalog.details);ShowVersions();if(updateNotice!=null)status.Text=updateNotice;
   }catch(Exception e){Log(e.GetBaseException().Message);}
   finally{LockUI(false);if(restart)Close();}
  }
@@ -122,8 +141,8 @@ class Window:Form {
  public Window(){
   Text="TFG Aero  /  v"+UpdateService.Build;Font=new Font("Segoe UI",10);ClientSize=new Size(604,368);
   FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;BackColor=bg;ForeColor=ink;
-  TextAt("TFG  /  Aeronautics",22,13,420,42,mint,19,true);
-  TextAt("1.20.1   ·   Forge",470,21,126,28,muted);
+  TextAt("TFG  /  Aeronautics",22,13,338,42,mint,19,true);
+  program=ButtonAt("Обновить программу",374,15,206,RefreshProgram);
   profile=TextAt("",24,67,410,38,ink,11,true);
   choose=ButtonAt("Выбрать папку",436,67,144,Choose);
   current=VersionAt("Установлено",24);cf=VersionAt("CurseForge",165);tl=VersionAt("TLauncher",306);common=VersionAt("Общая версия",447);common.ForeColor=mint;
@@ -153,6 +172,7 @@ class Window:Form {
   try{if(!m.WaitOne(15000))return 1;}catch(AbandonedMutexException){}
  }
  if(args.Length==1&&args[0]=="--test")return Tests.Run();
+ if(args.Length==1&&args[0]=="--restart")try{UpdateService.ArchivePrevious();}catch(IOException){}catch(UnauthorizedAccessException){}
  Application.EnableVisualStyles();Application.Run(new Window());m.ReleaseMutex();return 0;
  }}
 }

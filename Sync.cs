@@ -77,7 +77,7 @@ public class Sync {
  }
  var rules=Read<Rules>(cfg);Check(rules.schema==1&&rules.files.Length>0,"Неизвестный формат правил");
  log("Правила "+rules.revision+" • "+loader);
- var old=File.Exists(statePath)?Read<State>(statePath):new State{mods=Read<string[]>(Combine(home,"baseline.json"))};
+ var old=File.Exists(statePath)?Read<State>(statePath):new State{mods=ModStore.Baseline()};
  var next=new State{version=old.version??Official.Installed(target)};
  var block=new HashSet<string>(rules.exclude,StringComparer.OrdinalIgnoreCase);
  var extra=new HashSet<string>(rules.files.Select(x=>x.id).Where(x=>!string.IsNullOrEmpty(x)));
@@ -136,7 +136,8 @@ public class Sync {
  Check(jar?(!string.IsNullOrEmpty(e.id)&&!block.Contains(e.id)):Regex.IsMatch(e.path,@"^config/[\w./-]+\.(json|toml|properties|cfg|txt|yaml|yml)$"),"Недопустимый файл "+e.path);
  Check(e.mode=="default"||e.mode=="replace","Режим файла "+e.path);
  if(!jar&&e.mode=="default"&&(File.Exists(dst)||change.ContainsKey(e.path))){if(File.Exists(dst))change.Remove(e.path);continue;}
- var paths=new List<string>{dst,Combine(home,GetFileName(e.path)),Combine(home,"local",GetFileName(e.path)),Combine(GetDirectoryName(Root(home)),"local",GetFileName(e.path))};
+ var paths=new List<string>{dst,Combine(home,GetFileName(e.path)),Combine(home,"local",GetFileName(e.path))};
+ if(test)paths.Add(Combine(GetDirectoryName(Root(home)),"local",GetFileName(e.path)));
  if(jar)paths.AddRange(current.Where(c=>c.Value.Contains(e.id)).Select(c=>Combine(target,"mods",c.Key)));
  var src=paths.FirstOrDefault(p=>File.Exists(p)&&Hash(p)==e.sha256.ToUpperInvariant());
  if(src==null&&!string.IsNullOrEmpty(e.asset)&&raw!=null){
@@ -144,7 +145,11 @@ public class Sync {
  src=Safe(work,"assets/"+e.asset);log("Загрузка "+e.path);Download(raw+Uri.EscapeDataString(e.asset),src);
  Check(Hash(src)==e.sha256.ToUpperInvariant(),"Неверная SHA-256 "+e.path);
  }
- if(src==null&&jar&&repo==UpdateService.Repo&&string.IsNullOrEmpty(e.asset))src=UpdateService.FetchPrivate(e,work,log,home);
+ if(jar&&string.IsNullOrEmpty(e.asset)&&repo==UpdateService.Repo){
+  src=src??ModStore.Lookup(e)??UpdateService.FetchPrivate(e,work,log,home);
+  Check(src!=null,"Для "+e.id+" нужен новый полный EXE. Нажми «Обновить программу» и выбери полученный файл.");
+  if(ModStore.Lookup(e)==null)using(var input=File.OpenRead(src))src=ModStore.Save(e,input);
+ }
  Check(src!=null,"Нужна новая версия "+GetFileName(e.path)+" • распакуй полный комплект рядом с EXE или настрой local-source.txt.");
  if(jar){Check(IDs(src).Contains(e.id),"Неверный ID "+e.id);Mod(src,true);}
  else{change.Remove(e.path);if(src!=dst)change[e.path]=src;}
