@@ -1,5 +1,5 @@
 {
-  "revision": "0.13.21-Aero.20",
+  "revision": "0.13.21-Aero.21",
   "schema": 1,
   "exclude": [
     "colorwheel",
@@ -30,11 +30,11 @@
       "path": "mods/decklight-1.20.1-1.3.0.jar"
     },
     {
-      "asset": "radiofiles-1.20.1-1.0.3.jar",
-      "sha256": "78DD12274723657EE761E9680485AF7612ED77DE79CB934F8BB7F4C8E392DF09",
+      "asset": "radiofiles-1.20.1-1.0.4.jar",
+      "sha256": "782CB7AD526443B482225B8D961F72ACC6DCAC6DA78CB69061B310984ECC3045",
       "id": "radiofiles",
       "mode": "replace",
-      "path": "mods/radiofiles-1.20.1-1.0.3.jar"
+      "path": "mods/radiofiles-1.20.1-1.0.4.jar"
     },
     {
       "asset": "",
