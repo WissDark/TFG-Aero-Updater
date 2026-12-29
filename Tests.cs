@@ -32,8 +32,13 @@ class Tests {
   var fetched=UpdateService.FetchPrivate(e,tmp,log,tmp);
   Check(IDs(fetched).Contains(e.id),"private source");
  }
- var src=Combine(GetDirectoryName(GetDirectoryName(Root(home))),@"..\TerraFirmaGreg-Modern");
- Check(Directory.Exists(src),"Для теста нужна соседняя официальная сборка.");
+ var cat=Official.Compare(new[]{"0.13.12","0.13.10","0.13.9"},new[]{"0.13.11","0.13.9","0.13.10"});
+ Check(cat.common=="0.13.10"&&cat.Newer("0.13.9")&&!cat.Newer("0.13.11")&&!cat.Newer(null),"intersection");
+ Check(Official.Compare(new[]{"0.13.9"},new string[0]).common==null,"offline");
+ Check(Official.Compare(new[]{"0.13.8"},new[]{"0.13.9"}).common==null,"no common release");
+ log("Catalog intersection / offline / downgrade PASS");
+ var src=Environment.GetEnvironmentVariable("TFG_TEST_PACK")??Combine(GetDirectoryName(GetDirectoryName(Root(home))),@"..\TerraFirmaGreg-Modern");
+ Check(Directory.Exists(src),"Для теста нужен профиль TFG.");
  var target=Combine(tmp,"Test");Directory.CreateDirectory(Combine(target,"mods"));
  foreach(var f in Directory.GetFiles(Combine(src,"mods"),"*.jar").Where(x=>new[]{"TerraFirmaGreg-Core","radium-mc","colorwheel","entityculling","immersive_optimization"}.Any(n=>GetFileName(x).StartsWith(n))))Copy(f,Combine(target,"mods",GetFileName(f)));
  Directory.CreateDirectory(Combine(target,"saves"));File.WriteAllText(Combine(target,"saves","keep"),"keep");

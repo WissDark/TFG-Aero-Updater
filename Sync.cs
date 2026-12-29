@@ -32,11 +32,15 @@ public class Sync {
  public static void Check(bool ok,string msg){if(!ok)throw new Exception(msg);}
  public static string Safe(string root,string rel){
  Check(!IsPathRooted(rel)&&!rel.Contains(":")&&!rel.Contains("..")&&!rel.Contains("\\")&&!rel.Any(char.IsControl),"Недопустимый путь "+rel);
- var p=GetFullPath(root);
+ var p=GetFullPath(root);bool exists=true;
  foreach(var part in rel.Split('/')){
  Check(part.Length>0&&part.Trim()==part&&!part.EndsWith(".")&&part.IndexOfAny(GetInvalidFileNameChars())<0,"Имя файла "+part);
  p=Combine(p,part);
- if(Directory.Exists(p)||File.Exists(p))Check((File.GetAttributes(p)&FileAttributes.ReparsePoint)==0,"Ссылка в пути "+p);
+ if(exists){
+  try{Check((File.GetAttributes(p)&FileAttributes.ReparsePoint)==0,"Ссылка в пути "+p);}
+  catch(FileNotFoundException){exists=false;}
+  catch(DirectoryNotFoundException){exists=false;}
+ }
  }return p;}
  public static void Copy(string from,string dest){Directory.CreateDirectory(GetDirectoryName(dest));File.Copy(from,dest,true);}
  public static void Download(string url,string dst){
@@ -74,7 +78,7 @@ public class Sync {
  var rules=Read<Rules>(cfg);Check(rules.schema==1&&rules.files.Length>0,"Неизвестный формат правил");
  log("Правила "+rules.revision+" • "+loader);
  var old=File.Exists(statePath)?Read<State>(statePath):new State{mods=Read<string[]>(Combine(home,"baseline.json"))};
- var next=new State{version=old.version};
+ var next=new State{version=old.version??Official.Installed(target)};
  var block=new HashSet<string>(rules.exclude,StringComparer.OrdinalIgnoreCase);
  var extra=new HashSet<string>(rules.files.Select(x=>x.id).Where(x=>!string.IsNullOrEmpty(x)));
  var managed=new HashSet<string>(old.mods,StringComparer.OrdinalIgnoreCase);
@@ -90,8 +94,8 @@ public class Sync {
  desired.Add(name,file);
  }
  string pack=null;
- if(source=="@latest")pack=Official.Latest(this,current.Keys.ToArray());
- else if(!string.IsNullOrWhiteSpace(source)){
+ if(source!=null&&source.StartsWith("@"))pack=Official.Latest(this,source.Substring(1));
+ else if(test&&!string.IsNullOrWhiteSpace(source)){
  pack=Root(source);Check(!pack.Equals(target,StringComparison.OrdinalIgnoreCase),"База и игровой профиль должны быть разными папками.");
  }
  var roots=new[]{"config","kubejs","defaultconfigs","resourcepacks","shaderpacks","datapacks","patchouli_books","tacz","fancymenu_data","global_packs","moonlight-global-datapacks"};
@@ -159,15 +163,20 @@ public class Sync {
  var same=File.Exists(statePath)&&File.ReadAllText(statePath)==json.Serialize(next);
  if(change.Count==0&&same){log("Синхронизация не требуется.");return;}
  if(!apply){log("Проверка завершена. Профиль не изменён.");return;}
- if(!confirm("Профиль: "+target+"\nИзменений: "+change.Count+". Сделать резервную копию и применить?"))return;
+ if(!confirm("Профиль: "+target+"\nИзменений: "+change.Count+". Сделать резервную копию и применить?")){log("Отменено. Профиль не изменён.");return;}
  if(!test)Closed();
  var stamp=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6);
  var backup=Safe(target,".tfg-aero/"+stamp);
  var tmp=Combine(work,"new-state.json");Write(tmp,next);change[".tfg-aero/state.json"]=tmp;
- var bytes=change.Sum(kv=>(kv.Value==null?0L:new FileInfo(kv.Value).Length)+(File.Exists(Safe(target,kv.Key))?new FileInfo(Safe(target,kv.Key)).Length:0L));
+ log("Проверяю место для резервной копии…");
+ var bytes=change.Sum(kv=>{
+  var dst=Safe(target,kv.Key);
+  return (kv.Value==null?0L:new FileInfo(kv.Value).Length)+(File.Exists(dst)?new FileInfo(dst).Length:0L);
+ });
  Check(new DriveInfo(GetPathRoot(target)).AvailableFreeSpace>bytes+100000000,"Недостаточно места для копии.");
- Directory.CreateDirectory(backup);var undo=new Dictionary<string,bool>();
+ Directory.CreateDirectory(backup);var undo=new Dictionary<string,bool>();int done=0;
  foreach(var kv in change){
+ if(done++%500==0)log("Подготовка файлов • "+done+" / "+change.Count);
  var p=Safe(target,kv.Key);undo[kv.Key]=File.Exists(p);
  if(undo[kv.Key])Copy(p,Safe(backup,"old/"+kv.Key));
  if(kv.Value!=null)Copy(kv.Value,Safe(backup,"stage/"+kv.Key));
@@ -176,7 +185,9 @@ public class Sync {
  if(!test)Closed();
  File.WriteAllText(Combine(db,"pending"),stamp);
  try{
+ done=0;
  foreach(var kv in change){
+ if(done++%500==0)log("Установка • "+done+" / "+change.Count);
  var dst=Safe(target,kv.Key);
  if(kv.Value==null)File.Delete(dst);else{var stage=Safe(backup,"stage/"+kv.Key);Directory.CreateDirectory(GetDirectoryName(dst));if(File.Exists(dst))File.Replace(stage,dst,null);else File.Move(stage,dst);}
  }
