@@ -147,7 +147,7 @@ public class Sync {
  }
  if(jar&&string.IsNullOrEmpty(e.asset)&&repo==UpdateService.Repo){
   src=src??ModStore.Lookup(e)??UpdateService.FetchPrivate(e,work,log,home);
-  Check(src!=null,"Для "+e.id+" нужен новый полный EXE. Нажми «Обновить программу» и выбери полученный файл.");
+  Check(src!=null,"Для "+e.id+" нужен личный комплект модов. Запусти полный EXE от владельца сборки, затем нажми «Обновить дополнения».");
   if(ModStore.Lookup(e)==null)using(var input=File.OpenRead(src))src=ModStore.Save(e,input);
  }
  Check(src!=null,"Нужна новая версия "+GetFileName(e.path)+" • распакуй полный комплект рядом с EXE или настрой local-source.txt.");

@@ -18,8 +18,7 @@ class Window:Form {
  ToolTip tip=new ToolTip();
  string path,version;
  Official.Catalog catalog;
- bool busy,bundled;
- string updateNotice;
+ bool busy;
  Label TextAt(string text,int x,int y,int w,int h,Color color,int size=10,bool bold=false){
   var l=new Label{Text=text,ForeColor=color,TextAlign=ContentAlignment.MiddleLeft,Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),AutoEllipsis=true,UseMnemonic=false};
   l.SetBounds(x,y,w,h);Controls.Add(l);return l;
@@ -90,16 +89,12 @@ class Window:Form {
    version==catalog.common?"Установлена последняя общая версия.":"Твоя версия новее общей. Понижать её не будем.";
   LockUI(busy);
  }
- string ChoosePackage()=>(string)Invoke(new Func<string>(()=>{
-  using(var picker=new OpenFileDialog{Title="Выбери полный EXE с обновлёнными модами",Filter="TFG Aero (*.exe)|*.exe"})
-   return picker.ShowDialog(this)==DialogResult.OK?picker.FileName:null;
- }));
  async void RefreshProgram(){
   if(busy)return;
   LockUI(true);bool restart=false;
   try{
    Log("Проверяю обновлятор…");
-   restart=await Task.Run(()=>UpdateService.Refresh(Log,bundled,ChoosePackage));
+   restart=await Task.Run(()=>UpdateService.Refresh(Log,manual:true));
   }catch(Exception e){Log("Программа не заменена • "+e.GetBaseException().Message);}
   finally{LockUI(false);if(restart)Close();}
  }
@@ -109,18 +104,16 @@ class Window:Form {
   try{
    if(startup){
     Log("Проверяю обновлятор…");
-    bundled=await Task.Run(()=>ModStore.Import(Application.ExecutablePath));
-    if(bundled)Log("Встроенные моды проверены.");
-    try{restart=await Task.Run(()=>UpdateService.Refresh(msg=>{
-     if(msg.StartsWith("Нужен новый комплект"))updateNotice=msg;
-     Log(msg);
-    },bundled));}
+    try{
+     if(await Task.Run(()=>ModStore.Import(Application.ExecutablePath)))Log("Встроенные моды проверены.");
+    }catch(Exception error){Log("Кеш модов • "+error.GetBaseException().Message);}
+    try{restart=await Task.Run(()=>UpdateService.Refresh(Log));}
     catch(Exception e){Log("Автообновление • "+e.GetBaseException().Message);}
     if(restart)return;
    }
    Log("Проверяю CurseForge и TLauncher…");
    catalog=await Task.Run(()=>Official.Scan());
-   Log(catalog.details);ShowVersions();if(updateNotice!=null)status.Text=updateNotice;
+   Log(catalog.details);ShowVersions();
   }catch(Exception e){Log(e.GetBaseException().Message);}
   finally{LockUI(false);if(restart)Close();}
  }
@@ -166,12 +159,14 @@ class Window:Form {
   FormClosing+=(s,e)=>{if(busy)e.Cancel=true;};
  }
  [STAThread] static int Main(string[] args){
- using(var m=new Mutex(true,"Local\\TFGAeroUpdater",out var first)){
+ bool testing=args.Length==1&&args[0]=="--test";
+ string mutexName=testing ? "Local\\TFGAeroUpdaterTests" : "Local\\TFGAeroUpdater";
+ using(var m=new Mutex(true,mutexName,out var first)){
  if(!first){
   if(args.Length!=1||args[0]!="--restart")return 1;
   try{if(!m.WaitOne(15000))return 1;}catch(AbandonedMutexException){}
  }
- if(args.Length==1&&args[0]=="--test")return Tests.Run();
+ if(testing)return Tests.Run();
  if(args.Length==1&&args[0]=="--restart")try{UpdateService.ArchivePrevious();}catch(IOException){}catch(UnauthorizedAccessException){}
  Application.EnableVisualStyles();Application.Run(new Window());m.ReleaseMutex();return 0;
  }}

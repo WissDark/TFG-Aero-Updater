@@ -8,7 +8,7 @@ using static System.IO.Path;
 using static Sync;
 
 class UpdateService {
- public const int Build=4;
+ public const int Build=5;
  public const string Repo="WissDark/TFG-Aero-Updater";
  const string Raw="https://raw.githubusercontent.com/"+Repo+"/main/";
  const string Key="<RSAKeyValue><Modulus>ysi7rCQVZhSr/Om3zqnoUI0/kUx7vqffu6eyYO9sluCMm3Quqm6m9yVO0wGZci9jMC+uVNN847uIN6jac49yi5wgv0odK92Jm9AnNLbbxKo03LjxsXi5YSCT8kJLM/gZkgupooBleWXZczeGc3DQJElcSLAbYIZnYQsXu07vbOTj+Bw01C7aVmQRu0auChUr69IUuXpQr8/ZuLZPWVffrI0E6CxMDstBWOlxfnWG0UYLaMYtdoMs4Y6ouIAkdTErub6mJ5inzrp3VdOGs/4EBoLAScA13xlGswu1PpIpIzkx+a65VFlSCPAeppoB4p05kwEBI/npkTYBF4UoBXcPmsg2ATOBjtz54QwCey0o/As86PKMlW+77TCfhC6epykAgMDENguTvQ978gOGg9xGjW+xw4Ex2I3vf7WgY9jkh88LEIktEsUn83Xki7ksXNlyn25ZHkwumP/O2VQixUdYaCRnQgiiFATpEiNVjxaGnrQ80O4z/9rGg3UM6/aqtxcR</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
@@ -45,38 +45,56 @@ class UpdateService {
   File.Copy(old,backup,true);
   if(Hash(old)==Hash(backup))File.Delete(old);
  }
- public static bool Refresh(Action<string> log,bool bundled,Func<string> choose=null){
+ // A private bundle is optional. Keep the verified public download intact.
+ public static Release PreparePackage(string stage, Release release, Action<string> log){
+  if(release.full==null || release.mods==null)return release;
+  var candidate=stage+".bundle";
+  try{
+   var entries=ModStore.Entries();
+   var hashes=Array.ConvertAll(entries,e=>e.sha256);
+   if(!System.Linq.Enumerable.SequenceEqual(release.mods,hashes))return release;
+   if(!Array.TrueForAll(entries,e=>ModStore.Lookup(e)!=null))return release;
+   CheckFull(release);
+   File.Copy(stage,candidate);
+   ModStore.Append(candidate,entries);
+   Check(Hash(candidate)==release.full.sha256,"Контрольная сумма комплекта не совпала");
+   File.Replace(candidate,stage,null);
+   return release.full;
+  }catch(Exception error){
+   log("Устанавливаю версию с GitHub. Сборка из кеша пропущена • "+error.Message);
+   return release;
+  }finally{
+   try{File.Delete(candidate);}catch(IOException){}catch(UnauthorizedAccessException){}
+  }
+ }
+ public static bool Refresh(Action<string> log, bool manual = false){
   ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
   var exe=System.Windows.Forms.Application.ExecutablePath;
   var tmp=Combine(home,".update-"+Guid.NewGuid().ToString("N"));
   try{
    string body;
    var request=(HttpWebRequest)WebRequest.Create(Raw+"updater.json?check="+DateTime.UtcNow.Ticks);
-   request.Timeout=request.ReadWriteTimeout=6000;request.UserAgent="TFGAeroUpdater/2";
+   request.Timeout=request.ReadWriteTimeout=6000;request.UserAgent="TFGAeroUpdater/5";
    using(var response=request.GetResponse())
    using(var reader=new StreamReader(response.GetResponseStream()))body=reader.ReadToEnd();
    var r=json.Deserialize<Release>(body);
    Verify(r);
-   if(r.build<Build||r.build==Build&&(bundled||choose==null)){
-    log("Обновлятор v"+Build+" • последняя версия");return false;
+   if(r.build < Build || (r.build == Build && !manual)){
+    log("Установлена версия v"+Build);
+    return false;
    }
-   CheckFull(r);
-   var entries=ModStore.Entries();
-   bool changed=!System.Linq.Enumerable.SequenceEqual(r.mods,Array.ConvertAll(entries,e=>e.sha256));
-   bool available=!changed&&Array.TrueForAll(entries,e=>ModStore.Lookup(e)!=null);
-   if(!available&&(bundled||changed||r.build==Build)){
-    if(choose==null){log("Нужен новый комплект v"+r.build+" • нажми «Обновить программу».");return false;}
-    var file=choose();
-    if(string.IsNullOrEmpty(file)){log("Установка отменена.");return false;}
-    File.Copy(file,tmp);
-    Install(exe,tmp,r.full);
-   }else{
-    log("Устанавливаю обновлятор v"+r.build);
-    Download(Raw+"TFG-Aero.exe?v="+r.sha256,tmp);
-    Check(Hash(tmp)==r.sha256,"Контрольная сумма программы не совпала");
-    if(available)ModStore.Append(tmp,entries);
-    Install(exe,tmp,available?r.full:r);
+
+   log("Скачиваю обновлятор v"+r.build+" с GitHub…");
+   Download(Raw+"TFG-Aero.exe?v="+r.sha256,tmp);
+   Check(Hash(tmp)==r.sha256,"Контрольная сумма загрузки не совпала. Повтори проверку.");
+   var installedHash=Hash(exe);
+   if(installedHash==r.sha256 || (r.full!=null && installedHash==r.full.sha256)){
+    log("Установлена последняя версия v"+Build);
+    return false;
    }
+
+   var selected=PreparePackage(tmp,r,log);
+   Install(exe,tmp,selected);
    try{Process.Start(new ProcessStartInfo(exe,"--restart"){UseShellExecute=false});}
    catch{File.Move(exe,tmp);File.Move(exe+".previous",exe);throw;}
    return true;

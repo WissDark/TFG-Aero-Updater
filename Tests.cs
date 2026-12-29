@@ -14,6 +14,9 @@ class Tests {
  var r=Read<UpdateService.Release>(Combine(home,"updater.json"));
  UpdateService.CheckFull(r);
  ModStore.Cache=Combine(tmp,"cache");
+ var download=Combine(tmp,"download.exe");
+ Copy(Combine(home,"TFG-Aero.exe"),download);
+ Check(UpdateService.PreparePackage(download,r,log)==r&&Hash(download)==r.sha256,"empty cache");
  var bundle=Combine(GetDirectoryName(Root(home)),"TFG-Aero-v"+r.build+".exe");
  Check(Hash(bundle)==r.full.sha256&&ModStore.Import(bundle),"full package");
  Check(ModStore.Baseline().Length>200,"embedded baseline");
@@ -22,7 +25,12 @@ class Tests {
  var standalone=Combine(tmp,"standalone.exe");
  Copy(Combine(home,"TFG-Aero.exe"),standalone);
  Check(!ModStore.Import(standalone),"public binary contains private payload");
- ModStore.Append(standalone,entries);
+ var savedHash=r.mods[0];
+ r.mods[0]=new string('0',64);
+ Check(UpdateService.PreparePackage(download,r,log)==r&&Hash(download)==r.sha256,"changed private mods");
+ r.mods[0]=savedHash;
+ Check(UpdateService.PreparePackage(standalone,r,log)==r.full,"cached upgrade");
+ log("Empty / changed / compatible mod cache PASS");
  Check(Hash(standalone)==r.full.sha256,"rebuilt package");
  var altered=new Entry{id=entries[0].id,path=entries[0].path,sha256=new string('0',64)};
  Check(ModStore.Lookup(altered)==null,"same filename with changed hash");
