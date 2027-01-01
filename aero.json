@@ -1,5 +1,5 @@
 {
-  "revision": "0.13.21-TFGMPE.35",
+  "revision": "0.13.21-TFGMPE.36",
   "schema": 1,
   "exclude": [
     "colorwheel",
@@ -30,11 +30,11 @@
       "path": "mods/decklight-1.20.1-1.3.0.jar"
     },
     {
-      "asset": "ivgtcargo-1.20.1-1.0.1.jar",
-      "sha256": "693F0468B9A08463CA94EFF391842A4A477BD1D876F2C9D627C2A7A3CB105690",
+      "asset": "ivgtcargo-1.20.1-1.1.0.jar",
+      "sha256": "2E4565EF636AA0DC84D34899C9997E2562022348DB50E0DAE61ECDEADB2290E7",
       "id": "ivgtcargo",
       "mode": "replace",
-      "path": "mods/ivgtcargo-1.20.1-1.0.1.jar"
+      "path": "mods/ivgtcargo-1.20.1-1.1.0.jar"
     },
     {
       "asset": "radiofiles-1.20.1-1.0.14.jar",
