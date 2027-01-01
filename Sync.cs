@@ -46,7 +46,7 @@ public class Sync {
  public static void Download(string url,string dst){
  Check(url.StartsWith("https://",StringComparison.OrdinalIgnoreCase),"Нужен HTTPS");
  Directory.CreateDirectory(GetDirectoryName(dst));
- var q=(HttpWebRequest)WebRequest.Create(url);q.UserAgent="TFGAeroUpdater/1";q.Timeout=30000;q.ReadWriteTimeout=60000;
+ var q=(HttpWebRequest)WebRequest.Create(url);q.UserAgent="TFGMPE/7";q.Timeout=30000;q.ReadWriteTimeout=60000;
  using(var response=q.GetResponse())using(var stream=response.GetResponseStream())using(var f=File.Create(dst)){stream.CopyTo(f);}
  }
  public string target,source,repo,loader,work;
@@ -68,7 +68,7 @@ public class Sync {
  var db=Store(target);var statePath=Combine(db,"state.json");
  if(rollback){if(!test)Closed();Restore(target,log);return;}
  Check(!File.Exists(Combine(db,"pending")),"Обновление прервано. Нажми «Откат».");
- work=Combine(GetTempPath(),"Aero-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(work);
+ work=Combine(GetTempPath(),"TFGMPE-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(work);
  try{
  var cfg=Combine(home,"aero.json");string raw=null;
  if(!string.IsNullOrWhiteSpace(repo)){

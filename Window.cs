@@ -36,7 +36,7 @@ class Window:Form {
   output.AppendText(msg+Environment.NewLine);
   if(!msg.StartsWith("+")&&!msg.StartsWith("−"))status.Text=msg;
  }
- bool Ask(string text)=>(bool)Invoke(new Func<bool>(()=>MessageBox.Show(this,text,"TFG Aero",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes));
+ bool Ask(string text)=>(bool)Invoke(new Func<bool>(()=>MessageBox.Show(this,text,"TFG-Modern-Pivandark-Edition",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes));
  static bool Valid(string dir){
   try{return !string.IsNullOrEmpty(dir)&&Directory.Exists(Combine(dir,"mods"))&&Directory.GetFiles(Combine(dir,"mods"),"TerraFirmaGreg-Core*.jar").Any();}
   catch{return false;}
@@ -48,8 +48,11 @@ class Window:Form {
    var p=old.path??(old.launcher==1?old.tl:old.cf);
    if(Valid(p))return p;
   }catch{}
-  var cfDir=Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),@"curseforge\minecraft\Instances","TerraFirmaGreg - Aeronautics");
-  if(Valid(cfDir))return cfDir;
+  var instances=Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),@"curseforge\minecraft\Instances");
+  foreach(var folder in new[]{"TFG-Modern-Pivandark-Edition","TFGMPE","TerraFirmaGreg - Aeronautics"}){
+   var candidate=Combine(instances,folder);
+   if(Valid(candidate))return candidate;
+  }
   foreach(var root in new[]{Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@".minecraft\versions"),@"D:\.minecraft\versions"}){
    try{
     if(!Directory.Exists(root))continue;
@@ -76,7 +79,7 @@ class Window:Form {
  }
  void ShowVersions(){
   version=Official.Installed(path);
-  profile.Text=path==null?"Выбери игровую папку":(CF(path)?"CurseForge":"TLauncher")+"   /   "+GetFileName(path);
+  profile.Text=path==null?"Выбери игровую папку":(CF(path)?"CurseForge":"TLauncher")+"   /   "+(GetFileName(path)=="TerraFirmaGreg - Aeronautics"?"TFGMPE":GetFileName(path));
   tip.SetToolTip(profile,path??"Папка с mods");
   current.Text=version??"—";cf.Text=catalog?.cf??"—";tl.Text=catalog?.tl??"—";common.Text=catalog?.common??"—";
   upgrade.Checked=false;
@@ -132,9 +135,9 @@ class Window:Form {
   finally{LockUI(false);}
  }
  public Window(){
-  Text="TFG Aero  /  v"+UpdateService.Build;Font=new Font("Segoe UI",10);ClientSize=new Size(604,368);
+  Text="TFG-Modern-Pivandark-Edition  /  v"+UpdateService.Build;Font=new Font("Segoe UI",10);ClientSize=new Size(604,368);
   FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;BackColor=bg;ForeColor=ink;
-  TextAt("TFG  /  Aeronautics",22,13,338,42,mint,19,true);
+  TextAt("TFGMPE  /  Pivandark Edition",22,13,348,42,mint,15,true);
   program=ButtonAt("Обновить программу",374,15,206,RefreshProgram);
   profile=TextAt("",24,67,410,38,ink,11,true);
   choose=ButtonAt("Выбрать папку",436,67,144,Choose);

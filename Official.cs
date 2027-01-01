@@ -25,7 +25,7 @@ public class Official {
  static string Get(string url,string key=null){
   ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
   var req=(HttpWebRequest)WebRequest.Create(url);
-  req.UserAgent="TFG-Aero/3";req.Timeout=req.ReadWriteTimeout=15000;
+  req.UserAgent="TFGMPE/7";req.Timeout=req.ReadWriteTimeout=15000;
   req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
   if(key!=null){req.Headers.Add("x-api-key",key);req.AllowAutoRedirect=false;}
   using(var response=req.GetResponse())using(var s=new StreamReader(response.GetResponseStream()))return s.ReadToEnd();
@@ -54,7 +54,7 @@ public class Official {
   const string url="https://tlmods.org/en/modpacks/terrafirmagreg-modern/";
   string curl=Combine(Environment.SystemDirectory,"curl.exe");
   if(File.Exists(curl)){
-   var start=new System.Diagnostics.ProcessStartInfo(curl,"-q -fsS --max-time 12 --max-filesize 3000000 -A TFG-Aero/3 "+url){
+   var start=new System.Diagnostics.ProcessStartInfo(curl,"-q -fsS --max-time 12 --max-filesize 3000000 -A TFGMPE/7 "+url){
     UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true
    };
    using(var p=System.Diagnostics.Process.Start(start)){
@@ -138,7 +138,7 @@ public class Official {
   var zip=Combine(sync.work,"official.zip");
   sync.log("Загружаю TFG "+version+" • "+asset.size/1048576+" МБ");
   var req=(HttpWebRequest)WebRequest.Create(asset.browser_download_url);
-  req.UserAgent="TFG-Aero/3";req.Timeout=30000;req.ReadWriteTimeout=60000;
+  req.UserAgent="TFGMPE/7";req.Timeout=30000;req.ReadWriteTimeout=60000;
   using(var response=req.GetResponse())using(var stream=response.GetResponseStream())using(var f=File.Create(zip)){
    byte[] buffer=new byte[131072];int count;long last=0;
    while((count=stream.Read(buffer,0,buffer.Length))>0){

@@ -6,24 +6,25 @@ using static System.IO.Path;
 using static Sync;
 class Tests {
  public static int Run(){
- var tmp=Combine(GetTempPath(),"AeroTest-"+Guid.NewGuid().ToString("N"));
- var report=Combine(GetTempPath(),"TFGAero-test.log");
+ var tmp=Combine(GetTempPath(),"TFGMPE-Test-"+Guid.NewGuid().ToString("N"));
+ var report=Combine(GetTempPath(),"TFGMPE-test.log");
  File.WriteAllText(report,"");
  Action<string> log=s=>File.AppendAllText(report,s+"\r\n");
  try{
  var r=Read<UpdateService.Release>(Combine(home,"updater.json"));
  UpdateService.CheckFull(r);
+ Check(Hash(Combine(home,"TFG-Aero.exe"))==r.sha256,"legacy download");
  ModStore.Cache=Combine(tmp,"cache");
  var download=Combine(tmp,"download.exe");
- Copy(Combine(home,"TFG-Aero.exe"),download);
+ Copy(Combine(home,"TFGMPE.exe"),download);
  Check(UpdateService.PreparePackage(download,r,log)==r&&Hash(download)==r.sha256,"empty cache");
- var bundle=Combine(GetDirectoryName(Root(home)),"TFG-Aero-v"+r.build+".exe");
+ var bundle=Combine(GetDirectoryName(Root(home)),"TFGMPE-v"+r.build+".exe");
  Check(Hash(bundle)==r.full.sha256&&ModStore.Import(bundle),"full package");
  Check(ModStore.Baseline().Length>200,"embedded baseline");
  var entries=ModStore.Entries();
  Check(entries.Length==3&&entries.All(e=>ModStore.Lookup(e)!=null),"cached mods");
  var standalone=Combine(tmp,"standalone.exe");
- Copy(Combine(home,"TFG-Aero.exe"),standalone);
+ Copy(Combine(home,"TFGMPE.exe"),standalone);
  Check(!ModStore.Import(standalone),"public binary contains private payload");
  var savedHash=r.mods[0];
  r.mods[0]=new string('0',64);
@@ -37,12 +38,12 @@ class Tests {
  File.WriteAllText(ModStore.Lookup(entries[0]),"damaged");
  Check(ModStore.Lookup(entries[0])==null&&ModStore.Import(standalone)&&ModStore.Lookup(entries[0])!=null,"repair");
  var swap=Combine(tmp,"upgrade.exe");
- Copy(Combine(home,"TFG-Aero.exe"),swap);
+ Copy(Combine(home,"TFGMPE.exe"),swap);
  UpdateService.Install(swap,standalone,r.full);
  Check(Hash(swap)==r.full.sha256,"install full EXE");
  log("Bundle import / rebuild / changed hash / repair / install PASS");
  var old=Combine(tmp,"client.exe");var stage=old+".tmp";
- Copy(Combine(home,"TFG-Aero.exe"),stage);
+ Copy(Combine(home,"TFGMPE.exe"),stage);
  File.WriteAllText(old,"old");
  Check(r.build==UpdateService.Build,"release version");
  r.build++;

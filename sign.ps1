@@ -12,7 +12,7 @@ if(Test-Path updater.json){
 $bundle=Join-Path (Split-Path $PSScriptRoot) "TFG-Aero-v$build.exe"
 $stage="$bundle.$([guid]::NewGuid()).tmp"
 try {
- Copy-Item TFG-Aero.exe $stage
+ Copy-Item TFGMPE.exe $stage
  $f=[IO.File]::Open($stage,[IO.FileMode]::Append)
  $writer=[IO.BinaryWriter]::new($f)
  try {
@@ -30,15 +30,16 @@ try {
 }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage}}
 $key=[Security.Cryptography.CngKey]::Open("TFG-Aero-Release-3072")
 $rsa=[Security.Cryptography.RSACng]::new($key)
-function New-AeroSignature([string]$path){
+function New-TfgmpeSignature([string]$path){
  $hash=(Get-FileHash -LiteralPath $path).Hash
  $data=[Text.Encoding]::ASCII.GetBytes("TFG-Aero/$build/$hash")
  $signature=$rsa.SignData($data,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
  return @{build=$build;sha256=$hash;signature=[Convert]::ToBase64String($signature)}
 }
 try {
- $release=New-AeroSignature 'TFG-Aero.exe'
- $release.full=New-AeroSignature $bundle
+ $release=New-TfgmpeSignature 'TFGMPE.exe'
+ Copy-Item $bundle (Join-Path (Split-Path $PSScriptRoot) "TFGMPE-v$build.exe") -Force
+ $release.full=New-TfgmpeSignature $bundle
  $release.mods=@($files|ForEach-Object {$_.sha256})
  $release|ConvertTo-Json -Depth 4|Set-Content updater.json -Encoding ascii
 }finally{$rsa.Dispose();$key.Dispose()}

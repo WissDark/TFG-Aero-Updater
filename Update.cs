@@ -8,8 +8,8 @@ using static System.IO.Path;
 using static Sync;
 
 class UpdateService {
- public const int Build=6;
- public const string Repo="WissDark/TFG-Aero-Updater";
+ public const int Build=7;
+ public const string Repo="WissDark/TFG-Modern-Pivandark-Edition";
  const string Raw="https://raw.githubusercontent.com/"+Repo+"/main/";
  const string Key="<RSAKeyValue><Modulus>ysi7rCQVZhSr/Om3zqnoUI0/kUx7vqffu6eyYO9sluCMm3Quqm6m9yVO0wGZci9jMC+uVNN847uIN6jac49yi5wgv0odK92Jm9AnNLbbxKo03LjxsXi5YSCT8kJLM/gZkgupooBleWXZczeGc3DQJElcSLAbYIZnYQsXu07vbOTj+Bw01C7aVmQRu0auChUr69IUuXpQr8/ZuLZPWVffrI0E6CxMDstBWOlxfnWG0UYLaMYtdoMs4Y6ouIAkdTErub6mJ5inzrp3VdOGs/4EBoLAScA13xlGswu1PpIpIzkx+a65VFlSCPAeppoB4p05kwEBI/npkTYBF4UoBXcPmsg2ATOBjtz54QwCey0o/As86PKMlW+77TCfhC6epykAgMDENguTvQ978gOGg9xGjW+xw4Ex2I3vf7WgY9jkh88LEIktEsUn83Xki7ksXNlyn25ZHkwumP/O2VQixUdYaCRnQgiiFATpEiNVjxaGnrQ80O4z/9rGg3UM6/aqtxcR</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
  public class Release {
@@ -74,7 +74,7 @@ class UpdateService {
   try{
    string body;
    var request=(HttpWebRequest)WebRequest.Create(Raw+"updater.json?check="+DateTime.UtcNow.Ticks);
-   request.Timeout=request.ReadWriteTimeout=6000;request.UserAgent="TFGAeroUpdater/5";
+   request.Timeout=request.ReadWriteTimeout=6000;request.UserAgent="TFGMPE/7";
    using(var response=request.GetResponse())
    using(var reader=new StreamReader(response.GetResponseStream()))body=reader.ReadToEnd();
    var r=json.Deserialize<Release>(body);
@@ -85,7 +85,7 @@ class UpdateService {
    }
 
    log("Скачиваю обновлятор v"+r.build+" с GitHub…");
-   Download(Raw+"TFG-Aero.exe?v="+r.sha256,tmp);
+   Download(Raw+"TFGMPE.exe?v="+r.sha256,tmp);
    Check(Hash(tmp)==r.sha256,"Контрольная сумма загрузки не совпала. Повтори проверку.");
    var installedHash=Hash(exe);
    if(installedHash==r.sha256 || (r.full!=null && installedHash==r.full.sha256)){
