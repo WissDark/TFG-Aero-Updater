@@ -1,5 +1,5 @@
 {
-  "revision": "0.13.21-TFGMPE.32",
+  "revision": "0.13.21-TFGMPE.33",
   "schema": 1,
   "exclude": [
     "colorwheel",
@@ -37,11 +37,11 @@
       "path": "mods/ivgtcargo-1.20.1-1.0.1.jar"
     },
     {
-      "asset": "radiofiles-1.20.1-1.0.11.jar",
-      "sha256": "829CE861D33C69BF10C1CE3E5BAAE7A17DE138CA6E37EE5F9B5110D2865AC3AE",
+      "asset": "radiofiles-1.20.1-1.0.12.jar",
+      "sha256": "12C0520E88026323DA0A0DAF4A55275A347EC39BBBC1756609054F1E1A8BA06B",
       "id": "radiofiles",
       "mode": "replace",
-      "path": "mods/radiofiles-1.20.1-1.0.11.jar"
+      "path": "mods/radiofiles-1.20.1-1.0.12.jar"
     },
     {
       "asset": "",
