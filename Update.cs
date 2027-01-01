@@ -8,7 +8,26 @@ using static System.IO.Path;
 using static Sync;
 
 class UpdateService {
- public const int Build=7;
+ public const int Build=8;
+ // v5/v6 install the signed update under their own filename before restarting.
+ public static bool MigrateName(string exe,Action<string> launch){
+  if(!System.Text.RegularExpressions.Regex.IsMatch(GetFileName(exe),
+    @"^TFG-Aero(?:-v\d+)?(?: \(\d+\))?\.exe$",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return false;
+  var dir=GetDirectoryName(exe);
+  for(int n=1;n<=100;n++){
+   var dest=Combine(dir,n==1?"TFGMPE.exe":"TFGMPE ("+n+").exe");
+   if(File.Exists(dest)||Directory.Exists(dest))continue;
+   try{File.Move(exe,dest);}
+   catch(IOException){return false;}
+   catch(UnauthorizedAccessException){return false;}
+   try{launch(dest);return true;}
+   catch{
+    File.Move(dest,exe);
+    return false;
+   }
+  }
+  return false;
+ }
  public const string Repo="WissDark/TFG-Modern-Pivandark-Edition";
  const string Raw="https://raw.githubusercontent.com/"+Repo+"/main/";
  const string Key="<RSAKeyValue><Modulus>ysi7rCQVZhSr/Om3zqnoUI0/kUx7vqffu6eyYO9sluCMm3Quqm6m9yVO0wGZci9jMC+uVNN847uIN6jac49yi5wgv0odK92Jm9AnNLbbxKo03LjxsXi5YSCT8kJLM/gZkgupooBleWXZczeGc3DQJElcSLAbYIZnYQsXu07vbOTj+Bw01C7aVmQRu0auChUr69IUuXpQr8/ZuLZPWVffrI0E6CxMDstBWOlxfnWG0UYLaMYtdoMs4Y6ouIAkdTErub6mJ5inzrp3VdOGs/4EBoLAScA13xlGswu1PpIpIzkx+a65VFlSCPAeppoB4p05kwEBI/npkTYBF4UoBXcPmsg2ATOBjtz54QwCey0o/As86PKMlW+77TCfhC6epykAgMDENguTvQ978gOGg9xGjW+xw4Ex2I3vf7WgY9jkh88LEIktEsUn83Xki7ksXNlyn25ZHkwumP/O2VQixUdYaCRnQgiiFATpEiNVjxaGnrQ80O4z/9rGg3UM6/aqtxcR</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";

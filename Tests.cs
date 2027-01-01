@@ -15,6 +15,17 @@ class Tests {
  UpdateService.CheckFull(r);
  Check(Hash(Combine(home,"TFG-Aero.exe"))==r.sha256,"legacy download");
  ModStore.Cache=Combine(tmp,"cache");
+ var legacy=Combine(tmp,"TFG-Aero.exe");
+ var migrated=Combine(tmp,"TFGMPE.exe");
+ Copy(Combine(home,"TFGMPE.exe"),legacy);
+ Check(!UpdateService.MigrateName(legacy,p=>{throw new IOException();})&&File.Exists(legacy)&&!File.Exists(migrated),"restore failed launch");
+ string launched=null;
+ Check(UpdateService.MigrateName(legacy,p=>launched=p)&&launched==migrated&&!File.Exists(legacy)&&Hash(migrated)==r.sha256,"v6 rename");
+ Check(!UpdateService.MigrateName(migrated,p=>{}),"rename loop");
+ File.WriteAllText(migrated,"keep");
+ Copy(Combine(home,"TFGMPE.exe"),legacy);
+ Check(UpdateService.MigrateName(legacy,p=>launched=p)&&Hash(launched)==r.sha256&&File.ReadAllText(migrated)=="keep","name conflict");
+ log("v6 migration / collision / launch recovery PASS");
  var download=Combine(tmp,"download.exe");
  Copy(Combine(home,"TFGMPE.exe"),download);
  Check(UpdateService.PreparePackage(download,r,log)==r&&Hash(download)==r.sha256,"empty cache");

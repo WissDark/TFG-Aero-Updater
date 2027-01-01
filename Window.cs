@@ -166,11 +166,14 @@ class Window:Form {
  string mutexName=testing ? "Local\\TFGAeroUpdaterTests" : "Local\\TFGAeroUpdater";
  using(var m=new Mutex(true,mutexName,out var first)){
  if(!first){
-  if(args.Length!=1||args[0]!="--restart")return 1;
+  if(args.Length!=1||(args[0]!="--restart"&&args[0]!="--renamed"))return 1;
   try{if(!m.WaitOne(15000))return 1;}catch(AbandonedMutexException){}
  }
  if(testing)return Tests.Run();
  if(args.Length==1&&args[0]=="--restart")try{UpdateService.ArchivePrevious();}catch(IOException){}catch(UnauthorizedAccessException){}
+ if(UpdateService.MigrateName(Application.ExecutablePath,path=>{
+  using(var child=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path,"--renamed"){UseShellExecute=false})){}
+ })){m.ReleaseMutex();return 0;}
  Application.EnableVisualStyles();Application.Run(new Window());m.ReleaseMutex();return 0;
  }}
 }

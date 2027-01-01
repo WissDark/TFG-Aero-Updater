@@ -5,7 +5,7 @@ description: Maintain TFG-Modern-Pivandark-Edition, Decklight, Forge mod exclusi
 
 # TFG-Modern-Pivandark-Edition (TFGMPE)
 
-Основной файл программы — TFGMPE.exe. Копия TFG-Aero.exe нужна для обновления v5 и v6. Сохраняй одинаковые хеши этих файлов, имя aero.json, формат подписей и пути кеша и отката. Полный TFGMPE-v<Build>.exe и его совместимую копию TFG-Aero-v<Build>.exe оставляй локально в DesktopDirectory/tfg-updater, сверяй оба с full.sha256.
+Основной файл программы — TFGMPE.exe. Имя TFG-Aero.exe на GitHub обязательно для перехода v5 и v6 на актуальный TFGMPE. Отдельную старую версию не распространяй. При перезапуске программа сама меняет старое имя файла. Сохраняй одинаковые хеши этих файлов, имя aero.json, формат подписей и пути кеша и отката. Полный TFGMPE-v<Build>.exe и его совместимую копию TFG-Aero-v<Build>.exe оставляй локально в DesktopDirectory/tfg-updater, сверяй оба с full.sha256.
 
 Работай из папки профиля. Публичный проект лежит в AeroUpdater/public (или в корне клона). Репозиторий определён в repository.txt как owner/repo, ветка main. Если имени пока нет, ничего не публикуй в случайный аккаунт. Проверь доступ и назначение, не проси пароль или токен в чате.
 
