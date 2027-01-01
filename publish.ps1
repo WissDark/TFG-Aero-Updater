@@ -11,7 +11,7 @@ if((Get-Item TFG-Aero.exe).Length -gt 2MB){throw "Never publish the private pack
 if(($release.mods -join ",") -ne (($rules.files|Where-Object {!$_.asset}|ForEach-Object {$_.sha256}) -join ",")){throw "Rebuild and sign a new version for private JAR changes"}
 foreach($item in $rules.files){
  if(!$item.asset){continue}
- if($item.asset -notmatch '^[a-zA-Z0-9_.+-]+$' -or $item.asset -notmatch '^((?:decklight|radiofiles)-[\d.-]+\.jar|[\w.-]+\.toml)$'){throw "Review asset manually: $($item.asset)"}
+ if($item.asset -notmatch '^[a-zA-Z0-9_.+-]+$' -or $item.asset -notmatch '^((?:decklight|radiofiles|ivgtcargo)-[\d.-]+\.jar|[\w.-]+\.toml)$'){throw "Review asset manually: $($item.asset)"}
  if((Get-FileHash -LiteralPath $item.asset).Hash -ne $item.sha256){throw "Checksum: $($item.asset)"}
  $list+=$item.asset
 }
