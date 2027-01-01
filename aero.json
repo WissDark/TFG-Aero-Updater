@@ -1,5 +1,5 @@
 {
-  "revision": "0.13.21-Aero.27",
+  "revision": "0.13.21-Aero.28",
   "schema": 1,
   "exclude": [
     "colorwheel",
@@ -37,11 +37,11 @@
       "path": "mods/ivgtcargo-1.20.1-1.0.0.jar"
     },
     {
-      "asset": "radiofiles-1.20.1-1.0.8.jar",
-      "sha256": "EEA2E1801EC3715B43912FB6FC5F7D87C627A702029D8DEA2620CC00D27B70B9",
+      "asset": "radiofiles-1.20.1-1.0.9.jar",
+      "sha256": "1AB046C396AA7F68D4A54289D9777226D3BCD137D46154512934BB4E5BD0779C",
       "id": "radiofiles",
       "mode": "replace",
-      "path": "mods/radiofiles-1.20.1-1.0.8.jar"
+      "path": "mods/radiofiles-1.20.1-1.0.9.jar"
     },
     {
       "asset": "",
