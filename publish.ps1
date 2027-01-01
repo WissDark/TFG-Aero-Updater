@@ -4,7 +4,7 @@ Set-Location $PSScriptRoot
 if (!$Repository -and (Test-Path repository.txt)) {$Repository=(Get-Content repository.txt -Raw).Trim()}
 $rules=Get-Content aero.json -Raw -Encoding UTF8 | ConvertFrom-Json
 $list=@('aero.json','baseline.json','README.md','SKILL.md','Sync.cs','Window.cs','Official.cs','Tests.cs','build.ps1','publish.ps1','TFG-Aero.exe','TFGMPE.exe')
-$list+=@('Update.cs','ModStore.cs','PortBuild.cs','PackPort.java','ports.zip','make-ports.py','sign.ps1','updater.json')
+$list+=@('Update.cs','ModStore.cs','PortBuild.cs','PackPort.java','ports.zip','make-ports.py','radio-lyrics.py','sign.ps1','updater.json')
 $release=Get-Content updater.json -Raw | ConvertFrom-Json
 if($release.sha256 -ne (Get-FileHash TFGMPE.exe).Hash -or $release.sha256 -ne (Get-FileHash TFG-Aero.exe).Hash){throw 'EXE does not match signed release'}
 if((Get-Item TFG-Aero.exe).Length -gt 2MB){throw "Never publish the private package"}
