@@ -8,7 +8,7 @@ using static System.IO.Path;
 using static Sync;
 
 class UpdateService {
- public const int Build=8;
+ public const int Build=9;
  // v5/v6 install the signed update under their own filename before restarting.
  public static bool MigrateName(string exe,Action<string> launch){
   if(!System.Text.RegularExpressions.Regex.IsMatch(GetFileName(exe),

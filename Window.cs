@@ -162,6 +162,9 @@ class Window:Form {
   FormClosing+=(s,e)=>{if(busy)e.Cancel=true;};
  }
  [STAThread] static int Main(string[] args){
+ // Deep pack paths gain another directory level in rollback backups.
+ AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling",false);
+ AppContext.SetSwitch("Switch.System.IO.BlockLongPaths",false);
  bool testing=args.Length==1&&args[0]=="--test";
  string mutexName=testing ? "Local\\TFGAeroUpdaterTests" : "Local\\TFGAeroUpdater";
  using(var m=new Mutex(true,mutexName,out var first)){

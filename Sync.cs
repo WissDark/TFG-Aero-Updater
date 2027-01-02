@@ -42,6 +42,11 @@ public class Sync {
   catch(DirectoryNotFoundException){exists=false;}
  }
  }return p;}
+ public static string Extended(string path){
+ var full=GetFullPath(path);
+ if(full.StartsWith(@"\\?\"))return full;
+ return full.StartsWith(@"\\")?@"\\?\UNC\"+full.Substring(2):@"\\?\"+full;
+ }
  public static void Copy(string from,string dest){Directory.CreateDirectory(GetDirectoryName(dest));File.Copy(from,dest,true);}
  public static void Download(string url,string dst){
  Check(url.StartsWith("https://",StringComparison.OrdinalIgnoreCase),"Нужен HTTPS");
@@ -56,6 +61,10 @@ public class Sync {
  public static string Root(string p)=>GetFullPath(p).TrimEnd('\\');
  public static void Closed(){Check(!Process.GetProcesses().Any(p=>p.ProcessName=="javaw"||p.ProcessName=="java"),"Закрой Minecraft и процессы Java перед применением.");}
  public static string Store(string t)=>Combine(t,".tfg-aero");
+ // Configs belong to the profile, even when their bytes match a previous release.
+ static bool Settings(string rel)=>rel.StartsWith("config/",StringComparison.OrdinalIgnoreCase)||rel.StartsWith("defaultconfigs/",StringComparison.OrdinalIgnoreCase);
+ static bool Preserve(string rel,string dst,bool configured)=>Settings(rel)&&(File.Exists(dst)||
+  (configured&&rel.StartsWith("config/defaultoptions/",StringComparison.OrdinalIgnoreCase)));
  public void Start(bool apply,bool rollback=false){
  ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
  Check(!string.IsNullOrWhiteSpace(target)&&Directory.Exists(target),"Выбери папку профиля.");
@@ -98,6 +107,7 @@ public class Sync {
  else if(test&&!string.IsNullOrWhiteSpace(source)){
  pack=Root(source);Check(!pack.Equals(target,StringComparison.OrdinalIgnoreCase),"База и игровой профиль должны быть разными папками.");
  }
+ var configured=File.Exists(Combine(target,"options.txt"));
  var roots=new[]{"config","kubejs","defaultconfigs","resourcepacks","shaderpacks","datapacks","patchouli_books","tacz","fancymenu_data","global_packs","moonlight-global-datapacks"};
  if(pack!=null){
  var main=Read<Pack>(Combine(pack,"manifest.json"));
@@ -118,15 +128,20 @@ public class Sync {
  int count=0;foreach(var f in Walk(dir)){if(++count%2000==0)log(root+" • "+count);
  var rel=f.Substring(pack.Length+1).Replace('\\','/');
  if(rel.StartsWith("config/crash_assistant/")||rel.StartsWith("config/xaero")||rel.StartsWith("config/fancymenu/user")||rel.EndsWith(".log")||rel.EndsWith(".bak"))continue;
- var dst=Safe(target,rel);var hash=Hash(f);next.hashes[rel]=hash;
+ var dst=Safe(target,rel);
+ if(Settings(rel)){
+  if(!Preserve(rel,dst,configured))change[rel]=f;
+  continue;
+ }
+ var hash=Hash(f);next.hashes[rel]=hash;
  if(File.Exists(dst)){
  var before=Hash(dst);if(before==hash)continue;
- if((old.hashes.TryGetValue(rel,out var prev)?before!=prev:root=="config")){
+ if(old.hashes.TryGetValue(rel,out var prev)&&before!=prev){
  if(prev!=hash)log("Конфликт, сохранён локальный файл "+rel);continue;
  }}
  change[rel]=f;
  }}
- foreach(var item in old.hashes)if(!next.hashes.ContainsKey(item.Key)&&roots.Contains(item.Key.Split('/')[0])){
+ foreach(var item in old.hashes)if(!Settings(item.Key)&&!next.hashes.ContainsKey(item.Key)&&roots.Contains(item.Key.Split('/')[0])){
  var p=Safe(target,item.Key);if(File.Exists(p)&&Hash(p)==item.Value)change[item.Key]=null;
  }
  }else{next.hashes=old.hashes;log("Только дополнения. Официальная база не обновляется.");}
@@ -135,7 +150,8 @@ public class Sync {
  var dst=Safe(target,e.path);var jar=e.path.StartsWith("mods/")&&e.path.EndsWith(".jar")&&e.path.Split('/').Length==2;
  Check(jar?(!string.IsNullOrEmpty(e.id)&&!block.Contains(e.id)):Regex.IsMatch(e.path,@"^config/[\w./-]+\.(json|toml|properties|cfg|txt|yaml|yml)$"),"Недопустимый файл "+e.path);
  Check(e.mode=="default"||e.mode=="replace","Режим файла "+e.path);
- if(!jar&&e.mode=="default"&&(File.Exists(dst)||change.ContainsKey(e.path))){if(File.Exists(dst))change.Remove(e.path);continue;}
+ if(!jar&&Preserve(e.path,dst,configured)){change.Remove(e.path);continue;}
+ if(!jar&&e.mode=="default"&&change.ContainsKey(e.path))continue;
  var paths=new List<string>{dst,Combine(home,GetFileName(e.path)),Combine(home,"local",GetFileName(e.path))};
  if(test)paths.Add(Combine(GetDirectoryName(Root(home)),"local",GetFileName(e.path)));
  if(jar)paths.AddRange(current.Where(c=>c.Value.Contains(e.id)).Select(c=>Combine(target,"mods",c.Key)));
@@ -173,7 +189,7 @@ public class Sync {
  if(!confirm("Профиль: "+target+"\nИзменений: "+change.Count+". Сделать резервную копию и применить?")){log("Отменено. Профиль не изменён.");return;}
  if(!test)Closed();
  var stamp=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6);
- var backup=Safe(target,".tfg-aero/"+stamp);
+ var backup=Extended(Safe(target,".tfg-aero/"+stamp));
  var tmp=Combine(work,"new-state.json");Write(tmp,next);change[".tfg-aero/state.json"]=tmp;
  log("Проверяю место для резервной копии…");
  var bytes=change.Sum(kv=>{
@@ -196,6 +212,13 @@ public class Sync {
  foreach(var kv in change){
  if(done++%500==0)log("Установка • "+done+" / "+change.Count);
  var dst=Safe(target,kv.Key);
+ if(Settings(kv.Key)){
+  // Never overwrite a file created after preview, even during staging.
+  if(kv.Value!=null&&!Preserve(kv.Key,dst,File.Exists(Combine(target,"options.txt")))){
+   Directory.CreateDirectory(GetDirectoryName(dst));File.Move(Safe(backup,"stage/"+kv.Key),dst);
+  }
+  continue;
+ }
  if(kv.Value==null)File.Delete(dst);else{var stage=Safe(backup,"stage/"+kv.Key);Directory.CreateDirectory(GetDirectoryName(dst));if(File.Exists(dst))File.Replace(stage,dst,null);else File.Move(stage,dst);}
  }
  File.WriteAllText(Combine(db,"last"),stamp);File.Delete(Combine(db,"pending"));
@@ -211,8 +234,9 @@ public class Sync {
  var db=Store(t);var pending=Combine(db,"pending");var last=Combine(db,"last");var ptr=File.Exists(pending)?pending:last;
  Check(File.Exists(ptr),"Нет обновления для отката.");
  var id=File.ReadAllText(ptr);Check(Regex.IsMatch(id,@"^\d{8}-\d{6}-[a-f0-9]{6}$"),"Некорректный архив");
- var b=Safe(db,id);var undo=Read<Dictionary<string,bool>>(Safe(b,"undo.json"));
+ var b=Extended(Safe(db,id));var undo=Read<Dictionary<string,bool>>(Safe(b,"undo.json"));
  foreach(var kv in undo){
+ if(Settings(kv.Key))continue; // Includes backups written by older updaters.
  Check(Regex.IsMatch(kv.Key,@"^(mods|config|kubejs|defaultconfigs|resourcepacks|shaderpacks|datapacks|patchouli_books|tacz|fancymenu_data|global_packs|moonlight-global-datapacks)/")||kv.Key==".tfg-aero/state.json","Некорректный путь");
  var dst=Safe(t,kv.Key);
  if(File.Exists(dst))Copy(dst,Safe(b,"before-undo/"+kv.Key));

@@ -11,6 +11,8 @@ class Tests {
  File.WriteAllText(report,"");
  Action<string> log=s=>File.AppendAllText(report,s+"\r\n");
  try{
+ var deep=Combine(Extended(tmp),new string('d',120),new string('e',120),"before-undo","test.txt");
+ Copy(Combine(home,"updater.json"),deep);Check(File.Exists(deep),"long backup paths");
  var r=Read<UpdateService.Release>(Combine(home,"updater.json"));
  UpdateService.CheckFull(r);
  Check(Hash(Combine(home,"TFG-Aero.exe"))==r.sha256,"legacy download");
@@ -84,8 +86,18 @@ class Tests {
  foreach(var f in Directory.GetFiles(Combine(src,"mods"),"*.jar").Where(x=>new[]{"TerraFirmaGreg-Core","radium-mc","colorwheel","entityculling","immersive_optimization"}.Any(n=>GetFileName(x).StartsWith(n))))Copy(f,Combine(target,"mods",GetFileName(f)));
  Directory.CreateDirectory(Combine(target,"saves"));File.WriteAllText(Combine(target,"saves","keep"),"keep");
  Directory.CreateDirectory(Combine(target,"config"));File.WriteAllText(Combine(target,"config","decklight-common.toml"),"euPerTick = 42");
-  if(Environment.GetEnvironmentVariable("TFG_FULL_TEST")!="1"){
+ var options=Combine(target,"options.txt");var keys=Combine(target,"config","defaultoptions","keybindings.txt");
+ var controls=Combine(target,"config","mtsconfigclient.json");
+ Directory.CreateDirectory(GetDirectoryName(keys));
+ File.WriteAllText(options,"key_key.jump:key.keyboard.j");File.WriteAllText(keys,"custom");File.WriteAllText(controls,"custom controls");
+ var subsetTest=Environment.GetEnvironmentVariable("TFG_FULL_TEST")!="1";
+ if(subsetTest){
  var subset=Combine(tmp,"Official");
+ Directory.CreateDirectory(Combine(subset,"config","defaultoptions"));
+ File.WriteAllText(Combine(subset,"config","defaultoptions","keybindings.txt"),"replacement");
+ File.WriteAllText(Combine(subset,"config","defaultoptions","options.txt"),"replacement");
+ Write(Combine(tmp,"previous.json"),new State{mods=ModStore.Baseline(),hashes={
+  {"config/defaultoptions/keybindings.txt",Hash(keys)},{"config/mtsconfigclient.json",Hash(controls)}}});
  Copy(Combine(src,"manifest.json"),Combine(subset,"manifest.json"));
  foreach(var f in Directory.GetFiles(Combine(target,"mods")))Copy(f,Combine(subset,"mods",GetFileName(f)));
  Directory.CreateDirectory(Combine(subset,"kubejs"));
@@ -93,17 +105,28 @@ class Tests {
  }
  var s=new Sync{target=target,source=src,repo="",loader="TLauncher",test=true,confirm=x=>true,log=x=>{if(!x.StartsWith("+")&&!x.StartsWith("Конфликт"))log(x);}};
  s.Start(false);Check(!Directory.Exists(Store(target)),"preview");
- s.Start(true);var rules=Read<Rules>(Combine(home,"aero.json"));
+ if(subsetTest)Copy(Combine(tmp,"previous.json"),Combine(Store(target),"state.json"));
+ void SettingsCheck(){
+  Check(File.ReadAllText(options)=="key_key.jump:key.keyboard.j"&&File.ReadAllText(keys)=="custom"&&File.ReadAllText(controls)=="custom controls","preserve keybindings and controls");
+  Check(!File.Exists(Combine(target,"config","defaultoptions","options.txt")),"do not seed defaults over existing options");
+ }
+ s.Start(true);SettingsCheck();var rules=Read<Rules>(Combine(home,"aero.json"));
  var jars=Directory.GetFiles(Combine(target,"mods"),"*.jar");
  var ids=jars.SelectMany(IDs).ToArray();
  Check(!ids.Intersect(rules.exclude).Any()&&rules.files.Where(e=>e.id!="").All(e=>ids.Contains(e.id)),"mods");
  Check(File.ReadAllText(Combine(target,"config","decklight-common.toml")).Contains("42"),"config");
+ var client=Combine(target,"config","sable-client.toml");
+ Check(File.Exists(client),"seed missing client config");
+ File.WriteAllText(client,"edited after update");
  log("JAR: "+jars.Length);s.confirm=x=>throw new Exception("Повторное изменение");s.Start(true);s.confirm=x=>true;s.Start(true,true);
+ SettingsCheck();Check(File.ReadAllText(client)=="edited after update","keep edits on rollback");
  Check(Directory.GetFiles(Combine(target,"mods"),"*.jar").Length==5&&File.ReadAllText(Combine(target,"saves","keep"))=="keep","rollback");
  File.WriteAllText(Combine(target,"minecraftinstance.json"),"{\"name\":\"forge-47.4.13\"}");s.loader="CurseForge";s.source="";s.Start(true);s.confirm=x=>throw new Exception("Повторное изменение");s.Start(true);s.confirm=x=>true;s.Start(true,true);
+ SettingsCheck();Check(File.ReadAllText(client)=="edited after update","keep edits in addons mode");
+ log("Settings / bindings / rollback PASS");
  try{Safe(tmp,"config/../../bad");throw new Exception("path test");}catch(Exception e){if(e.Message=="path test")throw;}
  log("PASS");return 0;
- }catch(Exception e){log(e.ToString());return 2;}finally{if(Directory.Exists(tmp))Directory.Delete(tmp,true);}
+ }catch(Exception e){log(e.ToString());return 2;}finally{if(Directory.Exists(tmp))Directory.Delete(Extended(tmp),true);}
  }
 }
 
